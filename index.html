@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>API de Carros — Painel Local</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink: { 950: '#0c1222', 900: '#121a2b', 800: '#1a2438', 700: '#243049' },
+            copper: { 400: '#e8a45c', 500: '#d4893a', 600: '#b56f28' }
+          },
+          fontFamily: {
+            sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
+            display: ['"Instrument Serif"', 'Georgia', 'serif']
+          }
+        }
+      }
+    }
+  </script>
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <script src="https://unpkg.com/htmx-ext-client-side-templates@2.0.0/client-side-templates.js"></script>
+  <script src="https://unpkg.com/mustache@4.2.0/mustache.min.js"></script>
+  <style>
+    body { background:
+      radial-gradient(1200px 600px at 10% -10%, rgba(212, 137, 58, 0.18), transparent 55%),
+      radial-gradient(900px 500px at 100% 0%, rgba(56, 120, 180, 0.12), transparent 50%),
+      #0c1222;
+    }
+    .glass { background: rgba(18, 26, 43, 0.82); backdrop-filter: blur(10px); }
+    .htmx-request .htmx-indicator { opacity: 1; }
+    .htmx-indicator { opacity: 0; transition: opacity 200ms ease; }
+  </style>
+</head>
+<body class="min-h-screen font-sans text-slate-100 antialiased" hx-ext="client-side-templates">
+  <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+    <header class="mb-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+      <div class="lg:max-w-md">
+        <p class="mb-2 text-sm font-medium uppercase tracking-[0.2em] text-copper-400">Local · JWT Bearer + RBAC</p>
+        <h1 class="text-4xl font-semibold text-white sm:text-5xl">API de Carros</h1>
+        <p class="mt-3 text-slate-400">
+          Interface estática (HTML + Tailwind + HTMX + Mustache) consumindo a API local em
+          <a id="api-link" class="text-copper-400 underline decoration-copper-400/40 underline-offset-2 hover:text-copper-400" href="https://golang-api-09-bearer.onrender.com/docs" target="_blank" rel="noopener">golang-api-09-bearer.onrender.com/docs</a>.
+        </p>
+      </div>
+
+      <div class="grid justify-items-end">
+        <div id="auth-logged-out" class="glass col-start-1 row-start-1 w-full rounded-2xl border border-white/10 p-4 lg:w-[600px]">
+          <p class="mb-2 text-xs font-medium uppercase tracking-wide text-slate-400">Login (JWT Bearer)</p>
+          <form id="form-login" class="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <input id="login-username" name="username" type="text" placeholder="Username" autocomplete="username" required
+              class="min-w-0 flex-1 rounded-xl border border-white/10 bg-ink-950 px-3 py-2 text-sm text-white outline-none ring-copper-500/40 focus:ring-2">
+            <div class="relative min-w-0 flex-[1.45]">
+              <input id="login-password" name="password" type="password" placeholder="Senha" autocomplete="current-password" required
+                class="w-full rounded-xl border border-white/10 bg-ink-950 py-2 pl-3 pr-16 text-sm text-white outline-none ring-copper-500/40 focus:ring-2">
+              <button type="button" id="btn-toggle-pass"
+                class="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-lg px-2 py-1 text-xs text-slate-400 hover:bg-white/5 hover:text-slate-200">Ver</button>
+            </div>
+            <button type="submit" id="btn-login"
+              class="shrink-0 rounded-xl bg-copper-500 px-4 py-2 text-sm font-medium text-ink-950 hover:bg-copper-400">
+              Entrar
+            </button>
+          </form>
+          <p class="mt-2 text-xs text-slate-500">Leitura pública. Escrita exige login (<code class="text-slate-300">editor</code> ou <code class="text-slate-300">admin</code>).</p>
+        </div>
+
+        <div id="auth-logged-in" class="glass invisible pointer-events-none col-start-1 row-start-1 flex w-full flex-col justify-between gap-2 rounded-2xl border border-white/10 p-4 sm:w-[360px]" aria-hidden="true">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="text-xs uppercase tracking-wide text-slate-400">Sessão ativa</p>
+              <p class="mt-1 text-sm font-semibold text-white">
+                <span id="session-username"></span>
+                <span id="session-role" class="ml-1.5 rounded-full border border-copper-400/30 bg-copper-500/15 px-2 py-0.5 text-[11px] font-medium uppercase text-copper-400"></span>
+              </p>
+            </div>
+            <button type="button" id="btn-logout"
+              class="rounded-xl border border-white/10 px-3 py-1.5 text-xs text-slate-200 hover:bg-white/10">
+              Sair
+            </button>
+          </div>
+          <p class="text-xs text-slate-500">JWT Bearer mantido apenas em memória (sem <code class="text-slate-300">localStorage</code>).</p>
+        </div>
+      </div>
+    </header>
+
+    <div id="status" class="mb-6 min-h-[52px] rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-slate-400" role="status">Aguardando ação…</div>
+
+    <section class="mb-6 grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
+      <div class="glass rounded-2xl border border-white/10 p-5">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-lg font-semibold text-white">Lista de carros</h2>
+          <div class="flex items-center gap-2">
+            <span class="htmx-indicator text-xs text-copper-400">Carregando…</span>
+            <button type="button" id="btn-refresh"
+              class="rounded-xl bg-white/5 px-3 py-2 text-sm text-slate-200 hover:bg-white/10">
+              Atualizar
+            </button>
+          </div>
+        </div>
+
+        <form id="form-filter" class="mb-4 flex flex-wrap gap-2">
+          <input id="filtro-marca" name="marca" type="text" placeholder="Filtrar por marca"
+            class="min-w-[180px] flex-1 rounded-xl border border-white/10 bg-ink-950 px-3 py-2 text-sm outline-none ring-copper-500/40 focus:ring-2">
+          <button type="submit" class="rounded-xl bg-copper-500 px-4 py-2 text-sm font-medium text-ink-950 hover:bg-copper-400">Filtrar</button>
+          <button type="button" id="btn-limpar-filtro" class="rounded-xl border border-white/10 px-4 py-2 text-sm text-slate-300 hover:bg-white/5">Limpar</button>
+        </form>
+
+        <div class="overflow-x-auto rounded-xl border border-white/10">
+          <table class="min-w-full text-left text-sm">
+            <thead class="bg-ink-950/80 text-xs uppercase tracking-wide text-slate-400">
+              <tr>
+                <th class="px-4 py-3">ID</th>
+                <th class="px-4 py-3">Marca</th>
+                <th class="px-4 py-3">Modelo</th>
+                <th class="px-4 py-3">Ano</th>
+                <th class="px-4 py-3 text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="lista-carros" class="divide-y divide-white/5">
+              <tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">Clique em Atualizar para carregar.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="glass rounded-2xl border border-white/10 p-5">
+        <h2 id="form-title" class="mb-2 text-lg font-semibold text-white">Novo carro</h2>
+        <p id="car-write-hint" class="mb-4 text-xs text-slate-400">Faça login como <code class="text-slate-200">editor</code> ou <code class="text-slate-200">admin</code> para criar, editar ou excluir carros.</p>
+        <form id="form-carro" class="space-y-3">
+          <input type="hidden" id="carro-id" value="">
+          <div>
+            <label for="marca" class="mb-1 block text-xs uppercase tracking-wide text-slate-400">Marca</label>
+            <input id="marca" name="marca" required
+              class="w-full rounded-xl border border-white/10 bg-ink-950 px-3 py-2 text-sm outline-none ring-copper-500/40 focus:ring-2 disabled:opacity-50">
+          </div>
+          <div>
+            <label for="modelo" class="mb-1 block text-xs uppercase tracking-wide text-slate-400">Modelo</label>
+            <input id="modelo" name="modelo" required
+              class="w-full rounded-xl border border-white/10 bg-ink-950 px-3 py-2 text-sm outline-none ring-copper-500/40 focus:ring-2 disabled:opacity-50">
+          </div>
+          <div>
+            <label for="ano" class="mb-1 block text-xs uppercase tracking-wide text-slate-400">Ano</label>
+            <input id="ano" name="ano" type="number" min="1" required
+              class="w-full rounded-xl border border-white/10 bg-ink-950 px-3 py-2 text-sm outline-none ring-copper-500/40 focus:ring-2 disabled:opacity-50">
+          </div>
+          <div class="flex flex-wrap gap-2 pt-2">
+            <button type="submit" id="btn-salvar"
+              class="rounded-xl bg-copper-500 px-4 py-2 text-sm font-medium text-ink-950 hover:bg-copper-400 disabled:cursor-not-allowed disabled:opacity-50">
+              Criar
+            </button>
+            <button type="button" id="btn-cancelar" class="hidden rounded-xl border border-white/10 px-4 py-2 text-sm text-slate-300 hover:bg-white/5">
+              Cancelar edição
+            </button>
+          </div>
+        </form>
+
+        <div id="admin-reset-box" class="hidden">
+          <hr class="my-6 border-white/10">
+          <h3 class="mb-2 text-sm font-semibold text-white">Restauração de carros (Admin)</h3>
+          <p class="mb-3 text-xs text-slate-500">Restaura somente a tabela <code class="text-slate-300">lista_carros</code> a partir do backup (preserva utilizadores).</p>
+          <button type="button" id="btn-reset"
+            class="rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-2 text-sm text-red-200 hover:bg-red-500/20">
+            POST /reset
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section id="section-account" class="mb-6 hidden">
+      <div class="glass rounded-2xl border border-white/10 p-5">
+        <div class="mb-4">
+          <h2 class="text-lg font-semibold text-white">Minha conta — Alterar senha</h2>
+          <p class="text-xs text-slate-400">Informe sua senha atual para definir uma nova senha (mínimo 8 caracteres).</p>
+        </div>
+
+        <form id="form-change-password" class="grid gap-2 sm:grid-cols-4">
+          <input id="current-password" type="password" placeholder="Senha atual" autocomplete="current-password" required
+            class="rounded-xl border border-white/10 bg-ink-950 px-3 py-2 text-sm outline-none ring-copper-500/40 focus:ring-2">
+          <input id="change-new-password" type="password" placeholder="Nova senha (mín. 8)" autocomplete="new-password" required
+            class="rounded-xl border border-white/10 bg-ink-950 px-3 py-2 text-sm outline-none ring-copper-500/40 focus:ring-2">
+          <input id="confirm-new-password" type="password" placeholder="Confirmar nova senha" autocomplete="new-password" required
+            class="rounded-xl border border-white/10 bg-ink-950 px-3 py-2 text-sm outline-none ring-copper-500/40 focus:ring-2">
+          <button type="submit" id="btn-change-password"
+            class="rounded-xl bg-copper-500 px-4 py-2 text-sm font-medium text-ink-950 hover:bg-copper-400">
+            Alterar senha
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <section id="section-admin-users" class="mb-6 hidden">
+      <div class="glass rounded-2xl border border-white/10 p-5">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-semibold text-white">Administração de utilizadores</h2>
+            <p class="text-xs text-slate-400">Mudanças de perfil e desativação têm efeito imediato nas próximas requisições.</p>
+          </div>
+          <button type="button" id="btn-refresh-users"
+            class="rounded-xl bg-white/5 px-3 py-2 text-sm text-slate-200 hover:bg-white/10">
+            Atualizar lista
+          </button>
+        </div>
+
+        <form id="form-create-user" class="mb-5 grid gap-2 sm:grid-cols-4">
+          <input id="new-username" type="text" placeholder="Username (3-64)" required
+            class="rounded-xl border border-white/10 bg-ink-950 px-3 py-2 text-sm outline-none ring-copper-500/40 focus:ring-2">
+          <input id="new-password" type="password" placeholder="Senha (mín. 8)" required
+            class="rounded-xl border border-white/10 bg-ink-950 px-3 py-2 text-sm outline-none ring-copper-500/40 focus:ring-2">
+          <select id="new-role"
+            class="rounded-xl border border-white/10 bg-ink-950 px-3 py-2 text-sm text-slate-100 outline-none ring-copper-500/40 focus:ring-2">
+            <option value="viewer">viewer</option>
+            <option value="editor" selected>editor</option>
+            <option value="admin">admin</option>
+          </select>
+          <button type="submit"
+            class="rounded-xl bg-copper-500 px-4 py-2 text-sm font-medium text-ink-950 hover:bg-copper-400">
+            Criar utilizador
+          </button>
+        </form>
+
+        <div class="overflow-x-auto rounded-xl border border-white/10">
+          <table class="min-w-full text-left text-sm">
+            <thead class="bg-ink-950/80 text-xs uppercase tracking-wide text-slate-400">
+              <tr>
+                <th class="px-4 py-3">ID</th>
+                <th class="px-4 py-3">Username</th>
+                <th class="px-4 py-3">Perfil</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3 text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="lista-users" class="divide-y divide-white/5">
+              <tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">Nenhum utilizador carregado.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer class="mt-8 text-sm text-slate-500">
+      <p>Sirva esta pasta em <code class="text-slate-300">http://localhost:5500</code> (origem liberada por padrão em <code class="text-slate-300">ALLOWED_ORIGINS</code>).</p>
+    </footer>
+  </div>
+
+  <template id="tmpl-carros">
+    {{#carros}}
+    <tr class="hover:bg-white/[0.03]">
+      <td class="px-4 py-3 text-slate-400">{{id}}</td>
+      <td class="px-4 py-3">{{marca}}</td>
+      <td class="px-4 py-3">{{modelo}}</td>
+      <td class="px-4 py-3">{{ano}}</td>
+      <td class="px-4 py-3">
+        {{#canWrite}}
+        <div class="flex justify-end gap-2">
+          <button type="button" class="btn-editar rounded-lg bg-white/5 px-2.5 py-1 text-xs text-slate-200 hover:bg-white/10"
+            data-id="{{id}}" data-marca="{{marca}}" data-modelo="{{modelo}}" data-ano="{{ano}}">Editar</button>
+          <button type="button" class="btn-excluir rounded-lg bg-red-500/10 px-2.5 py-1 text-xs text-red-200 hover:bg-red-500/20"
+            data-id="{{id}}">Excluir</button>
+        </div>
+        {{/canWrite}}
+        {{^canWrite}}
+        <div class="text-right text-xs text-slate-500">Somente leitura</div>
+        {{/canWrite}}
+      </td>
+    </tr>
+    {{/carros}}
+    {{^carros}}
+    <tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">Nenhum carro encontrado.</td></tr>
+    {{/carros}}
+  </template>
+
+  <template id="tmpl-users">
+    {{#users}}
+    <tr class="hover:bg-white/[0.03]">
+      <td class="px-4 py-3 text-slate-400">{{id}}</td>
+      <td class="px-4 py-3 font-medium text-white">{{username}}</td>
+      <td class="px-4 py-3">
+        <select class="select-user-role rounded-lg border border-white/10 bg-ink-950 px-2.5 py-1 text-xs text-slate-100 outline-none focus:ring-2 focus:ring-copper-500/40"
+          data-id="{{id}}" data-role="{{role}}">
+          <option value="viewer">viewer</option>
+          <option value="editor">editor</option>
+          <option value="admin">admin</option>
+        </select>
+      </td>
+      <td class="px-4 py-3">
+        {{#active}}
+        <span class="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs text-emerald-200">Ativo</span>
+        {{/active}}
+        {{^active}}
+        <span class="rounded-full border border-red-400/30 bg-red-500/10 px-2.5 py-0.5 text-xs text-red-200">Inativo</span>
+        {{/active}}
+      </td>
+      <td class="px-4 py-3">
+        <div class="flex justify-end gap-2">
+          <button type="button" class="btn-toggle-status rounded-lg bg-white/5 px-2.5 py-1 text-xs text-slate-200 hover:bg-white/10"
+            data-id="{{id}}" data-active="{{active}}">
+            {{#active}}Desativar{{/active}}{{^active}}Ativar{{/active}}
+          </button>
+          <button type="button" class="btn-reset-pass rounded-lg border border-copper-400/30 bg-copper-500/10 px-2.5 py-1 text-xs text-copper-400 hover:bg-copper-500/20"
+            data-id="{{id}}" data-username="{{username}}">
+            Resetar senha
+          </button>
+        </div>
+      </td>
+    </tr>
+    {{/users}}
+    {{^users}}
+    <tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">Nenhum utilizador encontrado.</td></tr>
+    {{/users}}
+  </template>
+
+  <script src="./js/config.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
