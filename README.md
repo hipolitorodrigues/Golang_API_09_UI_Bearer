@@ -2,7 +2,7 @@
 
 Static **HTML + Tailwind CSS (CDN) + HTMX (CDN) + Mustache + minimal vanilla JS** front end configured to consume the API (`API_09`) with **First-Party Login + JWT (`Authorization: Bearer`) + RBAC**.
 
-- **Open in your browser:** [http://localhost:5500](http://localhost:5500)
+- **Open in your browser:** [https://hipolitorodrigues.github.io/Golang_API_09_UI_Bearer/](https://hipolitorodrigues.github.io/Golang_API_09_UI_Bearer/)
 - **Target API (`js/config.js`):** [https://golang-api-09-bearer.onrender.com](https://golang-api-09-bearer.onrender.com)
 - **API Docs (Swagger UI):** [https://golang-api-09-bearer.onrender.com/docs](https://golang-api-09-bearer.onrender.com/docs)
 
@@ -19,4 +19,4 @@ This UI is a local convenience front end and may **not** expose every method ava
 
 ## CORS
 
-By default, the API allows `https://golang-api-09-bearer.onrender.com` and `http://localhost:5500` via `ALLOWED_ORIGINS`. If you serve this UI on another port, include that origin in `ALLOWED_ORIGINS` when starting the Go API.
+By default, the API allows `https://golang-api-09-bearer.onrender.com` and `https://hipolitorodrigues.github.io/Golang_API_09_UI_Bearer/` via `ALLOWED_ORIGINS`. If you serve this UI on another port, include that origin in `ALLOWED_ORIGINS` when starting the Go API.

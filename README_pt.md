@@ -2,7 +2,7 @@
 
 Interface estática em **HTML + Tailwind CSS (CDN) + HTMX (CDN) + Mustache + JS vanilla mínimo** configurada para consumir a API de Carros (`API_09`) com **Login próprio + JWT (`Authorization: Bearer`) + RBAC**.
 
-- **Acesse no navegador:** [http://localhost:5500](http://localhost:5500)
+- **Acesse no navegador:** [https://hipolitorodrigues.github.io/Golang_API_09_UI_Bearer/](https://hipolitorodrigues.github.io/Golang_API_09_UI_Bearer/)
 - **API alvo (`js/config.js`):** [https://golang-api-09-bearer.onrender.com](https://golang-api-09-bearer.onrender.com)
 - **Docs da API (Swagger UI):** [https://golang-api-09-bearer.onrender.com/docs](https://golang-api-09-bearer.onrender.com/docs)
 
@@ -19,4 +19,4 @@ Esta UI é um front-end local de conveniência e pode **não** expor todos os m�
 
 ## CORS
 
-Por padrão, a API libera `https://golang-api-09-bearer.onrender.com` e `http://localhost:5500` em `ALLOWED_ORIGINS`. Se servir a UI em outra porta, informe a origem em `ALLOWED_ORIGINS` ao subir a API Go.
+Por padrão, a API libera `https://golang-api-09-bearer.onrender.com` e `https://hipolitorodrigues.github.io/Golang_API_09_UI_Bearer/` em `ALLOWED_ORIGINS`. Se servir a UI em outra porta, informe a origem em `ALLOWED_ORIGINS` ao subir a API Go.
